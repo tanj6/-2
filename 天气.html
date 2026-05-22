@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>济南实时天气</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(-30deg, #74b9ff, #a29bfe, #81ecec);
+            background-size: 300% 300%;
+            animation: skyMove 15s ease infinite;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        @keyframes skyMove {
+            0% { background-position: 0% 30%; }
+            50% { background-position: 100% 70%; }
+            100% { background-position: 0% 30%; }
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+            filter: blur(8px);
+            animation: cloudFloat linear infinite;
+        }
+
+        .cloud1 {
+            width: 120px;
+            height: 60px;
+            top: 15%;
+            left: -120px;
+            animation-duration: 28s;
+        }
+        .cloud2 {
+            width: 180px;
+            height: 80px;
+            top: 40%;
+            right: -180px;
+            animation-duration: 35s;
+        }
+        .cloud3 {
+            width: 90px;
+            height: 45px;
+            bottom: 20%;
+            left: -90px;
+            animation-duration: 22s;
+        }
+
+        @keyframes cloudFloat {
+            to {
+                transform: translateX(calc(100vw + 200px));
+            }
+        }
+
+        /* 横向宽卡片 */
+        .weather-card {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(18px);
+            border-radius: 28px;
+            padding: 35px 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.18);
+            color: #fff;
+            animation: cardFloat 4s ease-in-out infinite;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 40px;
+        }
+
+        @keyframes cardFloat {
+            0%,100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* 左侧天气图标+温度 */
+        .left-part {
+            flex: 1;
+            text-align: center;
+        }
+
+        .weather-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+            animation: breathe 3s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%,100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+
+        .temperature {
+            font-size: 72px;
+            font-weight: bold;
+            text-shadow: 0 3px 12px rgba(0,0,0,0.2);
+        }
+
+        .weather-desc {
+            font-size: 22px;
+            margin-top: 8px;
+            opacity: 0.95;
+        }
+
+        /* 右侧城市与详情信息 */
+        .right-part {
+            flex: 1.2;
+        }
+
+        .city-box {
+            margin-bottom: 25px;
+        }
+
+        #city {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .time-info {
+            font-size: 15px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255,255,255,0.3);
+            padding-top: 25px;
+        }
+
+        .info-item {
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .info-item:hover {
+            transform: translateY(-4px);
+        }
+
+        .info-title {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .info-val {
+            font-size: 19px;
+            font-weight: 500;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 550px) {
+            .weather-card {
+                flex-direction: column;
+                gap: 25px;
+                padding: 25px 20px;
+            }
+            .temperature {
+                font-size: 55px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="cloud cloud1"></div>
+    <div class="cloud cloud2"></div>
+    <div class="cloud cloud3"></div>
+
+    <div class="weather-card">
+        <!-- 左侧温度图标区 -->
+        <div class="left-part">
+            <div class="weather-icon" id="icon">⛅</div>
+            <div class="temperature" id="temp"></div>
+            <div class="weather-desc" id="weatherText"></div>
+        </div>
+
+        <!-- 右侧城市详情区 -->
+        <div class="right-part">
+            <div class="city-box">
+                <div id="city"></div>
+                <div class="time-info" id="updateTime"></div>
+            </div>
+            <div class="info-row">
+                <div class="info-item">
+                    <div class="info-title">体感温度</div>
+                    <div class="info-val" id="feelTemp"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-title">风力风向</div>
+                    <div class="info-val" id="wind"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-title">空气湿度</div>
+                    <div class="info-val" id="humidity"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const weatherData = {
+            city:"济南",
+            temp:25,
+            feel:26,
+            weather:"晴转多云",
+            wind:"西南风3级",
+            humidity:"50%",
+            icon:"⛅"
+        };
+
+        function refreshWeather(){
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            const timeStr = `${year}年${month}月${day}日 ${h}:${m}:${s}`;
+
+            document.getElementById('city').innerText = weatherData.city;
+            document.getElementById('updateTime').innerText = `实时更新：${timeStr}`;
+            document.getElementById('icon').innerText = weatherData.icon;
+            document.getElementById('temp').innerText = `${weatherData.temp}°`;
+            document.getElementById('weatherText').innerText = weatherData.weather;
+            document.getElementById('feelTemp').innerText = `${weatherData.feel}°`;
+            document.getElementById('wind').innerText = weatherData.wind;
+            document.getElementById('humidity').innerText = weatherData.humidity;
+        }
+
+        refreshWeather();
+        setInterval(refreshWeather, 1000);
+    </script>
+</body>
+</html>
